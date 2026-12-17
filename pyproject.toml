@@ -1,0 +1,44 @@
+[project]
+name = "fde-rag-lab"
+version = "0.1.0"
+description = "Local-first Corrective RAG (CRAG) pipeline with Qdrant, Ollama, and LangGraph."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "langchain-ollama>=0.3.0",
+    "langgraph>=0.3.0",
+    "ollama>=0.4.0",
+    "pypdf>=5.0.0",
+    "python-dotenv>=1.0.0",
+    "qdrant-client>=1.12.0",
+]
+
+[project.optional-dependencies]
+# SDK 5 needs Langfuse Cloud or a self-hosted server 4.59.0 or later.
+tracing = ["langfuse>=5,<6"]
+
+[project.scripts]
+fde-ingest = "fde_rag_lab.ingest:main"
+fde-agent = "fde_rag_lab.agent:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0.0", "ruff>=0.8.0"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fde_rag_lab"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
