@@ -21,16 +21,16 @@
 
 ## Remote access (optional)
 
-To reach the services from your other devices, join them to a private network such as Tailscale and
-set in `.env`:
+Qdrant listens on `127.0.0.1` only and requires `QDRANT_API_KEY`. To reach it from your own devices,
+join them to a private Tailscale network and forward the port on this machine:
 
 ```bash
-BIND_ADDR=<this-machine-tailnet-ip>
-QDRANT_URL=http://<this-machine-tailnet-ip>:6333
+sudo tailscale serve --bg --tcp=6333 tcp://localhost:6333
 ```
+
+Then open `http://<this-machine-tailnet-name>:6333/dashboard` and enter the key. Use your tailnet
+access rules to limit which devices can connect. Never use `tailscale funnel` for this port, because
+it publishes to the internet.
 
 If Langfuse runs on another machine, set `LANGFUSE_BASE_URL=http://<that-machine-ip>:3000` here and
 `NEXTAUTH_URL` to the same address in the Langfuse server's `.env`.
-
-Qdrant has no authentication in this setup, so anyone who can reach that address can read your
-indexed text. Never use `0.0.0.0` on an untrusted network or forward these ports publicly.

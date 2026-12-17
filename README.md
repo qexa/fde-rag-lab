@@ -31,6 +31,7 @@ question -> retrieve -> grade relevance -> generate cited answer
 
 ```bash
 cp .env.example .env
+# set QDRANT_API_KEY in .env (openssl rand -hex 32)
 uv sync
 ollama pull nomic-embed-text
 ollama pull qwen3.6:35b-a3b        # or your smaller model
@@ -82,7 +83,8 @@ All settings live in `.env`. See [.env.example](.env.example).
 | `RAG_MIN_SCORE` | `0.55` | Minimum cosine similarity. Tune it for your documents. |
 | `RAG_TOP_K` | `3` | Chunks retrieved per question |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `800` / `120` | Chunking, in characters |
-| `BIND_ADDR` | `127.0.0.1` | Interface Qdrant listens on |
+| `QDRANT_API_KEY` | none (required) | Key Qdrant asks for on data requests |
+| `MAX_FILE_MB` | `25` | Files larger than this are skipped during ingest |
 
 ## Development
 
@@ -99,7 +101,7 @@ Tests use stub models and an in-memory Qdrant, so they need neither Ollama nor D
 .github/            CI, issue and PR templates
 data/samples/       Example documents
 docs/               Architecture and troubleshooting
-src/fde_rag_lab/    agent, ingest, config, tracing, errors
+src/fde_rag_lab/    agent, ingest, services, config, tracing, errors, prefixes
 tests/              Unit tests
 docker-compose.yml  Qdrant
 ```

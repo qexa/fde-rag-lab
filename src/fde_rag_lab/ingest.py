@@ -19,6 +19,8 @@ from qdrant_client.models import (
 
 from fde_rag_lab.config import settings
 from fde_rag_lab.errors import SERVICE_ERRORS, explain
+from fde_rag_lab.prefixes import as_document
+from fde_rag_lab.services import make_qdrant
 
 SUPPORTED = {".txt", ".md", ".pdf"}
 BATCH_SIZE = 32
@@ -34,6 +36,27 @@ def load_text(path: Path) -> str:
         reader = PdfReader(str(path))
         return "\n\n".join(page.extract_text() or "" for page in reader.pages)
     return ""
+
+
+def find_files(target: Path) -> list[Path]:
+    """Supported files under target. Skips hidden paths, links, and files that are too big."""
+    root = target.resolve()
+    limit = settings.max_file_mb * 1024 * 1024
+    found = []
+    for p in sorted(target.rglob("*")):
+        rel = p.relative_to(target)
+        if p.suffix.lower() not in SUPPORTED or any(part.startswith(".") for part in rel.parts):
+            continue
+        if p.is_symlink() or not p.resolve().is_relative_to(root):
+            print(f"Skipped {rel.as_posix()}: links are not followed.")
+            continue
+        if not p.is_file():
+            continue
+        if p.stat().st_size > limit:
+            print(f"Skipped {rel.as_posix()}: larger than MAX_FILE_MB ({settings.max_file_mb}).")
+            continue
+        found.append(p)
+    return found
 
 
 def chunk_text(text: str, size: int | None = None, overlap: int | None = None) -> list[str]:
@@ -93,17 +116,17 @@ def ingest_directory(
     target = Path(data_dir or settings.data_dir)
     if not target.is_dir():
         raise RuntimeError(f"Folder '{target}' does not exist.")
-    files = sorted(p for p in target.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED)
+    files = find_files(target)
     if not files:
         print(f"No supported documents ({', '.join(sorted(SUPPORTED))}) found in '{target}'.")
         if reset:
-            qdrant = qdrant or QdrantClient(url=settings.qdrant_url)
+            qdrant = qdrant or make_qdrant()
             qdrant.delete_collection(settings.collection_name)
             print(f"Removed collection '{settings.collection_name}'.")
         return 0, 0
 
     embedder = embedder or OllamaEmbeddings(model=settings.embed_model)
-    qdrant = qdrant or QdrantClient(url=settings.qdrant_url)
+    qdrant = qdrant or make_qdrant()
     name = settings.collection_name
 
     # Probe the model before touching the collection, so --reset cannot wipe the index
@@ -127,7 +150,8 @@ def ingest_directory(
             print(f"Warning: no text found in {source}.")
         vectors: list[list[float]] = []
         for i in range(0, len(chunks), BATCH_SIZE):
-            vectors.extend(embedder.embed_documents(chunks[i : i + BATCH_SIZE]))
+            batch = [as_document(c) for c in chunks[i : i + BATCH_SIZE]]
+            vectors.extend(embedder.embed_documents(batch))
 
         points = [
             PointStruct(

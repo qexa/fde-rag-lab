@@ -5,6 +5,15 @@
 Large models on CPU can take minutes. Run `ollama ps` to see what is loaded, keep the model warm with
 `ollama run <model> --keepalive 60m ""`, or switch to a smaller `OLLAMA_CHAT_MODEL`.
 
+## Qdrant will not start, or rejects the key
+
+Set `QDRANT_API_KEY` in `.env`, then run `docker compose up -d` again. A warning about using the key
+over an insecure connection is expected on localhost.
+
+## Upgrading from a copy without prefixes
+
+Run `uv run fde-ingest --reset` once, then check `RAG_MIN_SCORE` against your own questions.
+
 ## Every question is refused
 
 Check that `fde-ingest` indexed your files. The grader output shows which chunks passed the score

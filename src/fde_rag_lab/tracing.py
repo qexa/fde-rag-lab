@@ -1,6 +1,10 @@
 """Optional Langfuse tracing (Python SDK v5). Does nothing unless both API keys are set."""
 
+import sys
+from urllib.parse import urlparse
+
 from fde_rag_lab.config import settings
+from fde_rag_lab.services import is_local
 
 
 class NoTrace:
@@ -54,6 +58,13 @@ def start_trace(question: str):
         print("Langfuse keys are set but the SDK is missing. Run: uv sync --extra tracing")
         return NoTrace(), lambda: None
 
+    url = settings.langfuse_base_url
+    if urlparse(url).scheme == "http" and not is_local(url):
+        print(
+            "Warning: traces hold your questions and documents and are going over plain "
+            "HTTP to a remote host. Use HTTPS.",
+            file=sys.stderr,
+        )
     client = Langfuse(
         public_key=settings.langfuse_public_key,
         secret_key=settings.langfuse_secret_key,

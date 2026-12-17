@@ -97,3 +97,22 @@ def test_reset_on_empty_folder_clears_the_index(tmp_path):
 def test_missing_folder_gives_clear_error(tmp_path):
     with pytest.raises(RuntimeError, match="does not exist"):
         ingest_directory(tmp_path / "nope")
+
+
+def test_links_hidden_and_oversized_files_are_skipped(tmp_path, monkeypatch):
+    outside = tmp_path / "outside.md"
+    outside.write_text("private notes", encoding="utf-8")
+    docs = tmp_path / "docs"
+    (docs / ".git").mkdir(parents=True)
+    (docs / ".git" / "notes.md").write_text("hidden", encoding="utf-8")
+    (docs / "link.md").symlink_to(outside)
+    (docs / "big.md").write_text("x" * 2_000_000, encoding="utf-8")
+    (docs / "ok.md").write_text("fine", encoding="utf-8")
+    from dataclasses import replace
+
+    from fde_rag_lab import ingest
+
+    monkeypatch.setattr(ingest, "settings", replace(settings, max_file_mb=1))
+    qdrant = QdrantClient(":memory:")
+    total, indexed = ingest_directory(docs, embedder=StubEmbedder(), qdrant=qdrant)
+    assert (total, indexed) == (1, 1)

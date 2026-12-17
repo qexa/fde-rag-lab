@@ -3,9 +3,11 @@ services:
     image: qdrant/qdrant:v1.20.3
     restart: unless-stopped
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:6333:6333"
-      - "${BIND_ADDR:-127.0.0.1}:6334:6334"
+      - "127.0.0.1:6333:6333"
+    security_opt:
+      - no-new-privileges:true
     environment:
+      QDRANT__SERVICE__API_KEY: "${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}"
       QDRANT__TELEMETRY_DISABLED: "true"
     volumes:
       - ./qdrant_storage:/qdrant/storage
